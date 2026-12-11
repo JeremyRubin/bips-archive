@@ -1,0 +1,24 @@
+name = "p2mr-compression"
+version = "0.1.0"
+leanOptions = { warningAsError = true }
+defaultTargets = ["P2MRCompression"]
+
+[[input_file]]
+name = "nativeCodec"
+path = "native/lz4.c"
+
+[[input_file]]
+name = "nativeHeader"
+path = "native/lz4.h"
+
+[[input_file]]
+name = "nativeWindow"
+path = "native/lz4_window.h"
+
+[[input_file]]
+name = "nativeScalars"
+path = "native/lz4_scalar.h"
+
+[[lean_lib]]
+name = "P2MRCompression"
+needs = ["nativeCodec", "nativeHeader", "nativeWindow", "nativeScalars"]
