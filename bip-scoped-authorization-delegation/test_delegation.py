@@ -271,3 +271,23 @@ class DelegationTest(unittest.TestCase):
         check_delegations([reserved_source, selected(VERSION, b"\x00", rh)], VERSION)
         with self.assertRaisesRegex(ValidationError, "root mismatch"):
             check_delegations([(P2MR + b, [reserved, b"\xeb"])], VERSION)
+
+    def test_bip360_spending_rules(self):
+        t = leaf(0xc0, b"\x51")
+        # A lone control block cannot also stand in for the leaf.
+        with self.assertRaisesRegex(ValidationError, "missing P2MR witness"):
+            check_delegations([(P2MR + leaf(0xc0, b"\xc1"), [b"\xc1"])], VERSION)
+        # An annex cannot stand in for the leaf either.
+        with self.assertRaisesRegex(ValidationError, "annex"):
+            check_delegations([(P2MR + leaf(0xc0, b"\x50"), [b"\xc1", b"\x50"])], VERSION)
+        for control, root in (
+            (b"\xc0", t),                       # unset low bit
+            (b"\xc1\x00", branch(t, b"\x00")),  # one-byte sibling
+        ):
+            with self.subTest(control=control), self.assertRaisesRegex(ValidationError, "control block"):
+                check_delegations([(P2MR + root, [b"\x51", control])], VERSION)
+        check_delegations([selected(0xc0, b"\x51", *[t] * 128)], VERSION)
+        with self.assertRaisesRegex(ValidationError, "control block"):
+            check_delegations([selected(0xc0, b"\x51", *[t] * 129)], VERSION)
+        # A 253-byte leaf program has a three-byte length prefix.
+        self.assertEqual(compact_size(253), b"\xfd\xfd\x00")
